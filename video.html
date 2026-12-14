@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Explicativo de Rugby 🏉 | Generador y Reproductor</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #0b1320;
+    color: #e5eefc;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 15px;
+  }
+  h1 { font-size: 1.8rem; color: #fca311; letter-spacing: 1px; }
+  p.desc { font-size: 0.95rem; color: #9bb0ce; }
+
+  /* Contenedor del reproductor */
+  .player-wrapper {
+    width: 100%;
+    max-width: 900px;
+    background: #14213d;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* Canvas */
+  .canvas-container {
+    position: relative;
+    width: 100%;
+    background: #1c6b32;
+    aspect-ratio: 16 / 9;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Subtítulos */
+  .subtitles-box {
+    position: absolute;
+    bottom: 20px;
+    left: 5%;
+    right: 5%;
+    background: rgba(10, 18, 35, 0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(252, 163, 17, 0.4);
+    border-radius: 12px;
+    padding: 12px 20px;
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #ffffff;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    transition: all .2s ease;
+  }
+
+  /* Insignia de escena */
+  .scene-badge {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: rgba(0,0,0,0.6);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: #fca311;
+    border: 1px solid rgba(252,163,17,0.3);
+  }
+
+  /* Barra de progreso */
+  .timeline {
+    width: 100%;
+    height: 8px;
+    background: #0a1120;
+    cursor: pointer;
+    position: relative;
+  }
+  .timeline-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #fca311, #e63946);
+    transition: width .1s linear;
+  }
+
+  /* Controles */
+  .controls {
+    padding: 16px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #14213d;
+  }
+  .left-controls, .right-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  button {
+    background: #1f3158;
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 0.95rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .2s;
+  }
+  button:hover { background: #2a4175; transform: translateY(-1px); }
+  button:active { transform: translateY(1px); }
+
+  button.btn-primary {
+    background: #fca311;
+    color: #0d1526;
+  }
+  button.btn-primary:hover { background: #ffb732; }
+
+  button.btn-record {
+    background: #e63946;
+    color: #fff;
+  }
+  button.btn-record.recording {
+    background: #7a141d;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  /* Lista de escenas */
+  .scenes-selector {
+    display: flex;
+    gap: 8px;
+    margin-top: 15px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 900px;
+  }
+  .scene-pill {
+    background: #14213d;
+    border: 1px solid #2a4175;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .scene-pill.active {
+    background: #fca311;
+    color: #0b1320;
+    font-weight: bold;
+    border-color: #fca311;
+  }
+
+  .instructions {
+    max-width: 900px;
+    margin-top: 25px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px 20px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #b0c4de;
+  }
+  .instructions b { color: #fca311; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏉 Video Explicativo: ¿Cómo se Juega al Rugby?</h1>
+  <p class="desc">Animación 2D interactiva con locución en español y exportador de video</p>
+</header>
+
+<div class="player-wrapper">
+  <div class="canvas-container">
+    <canvas id="c" width="960" height="540"></canvas>
+    <div class="scene-badge" id="sceneBadge">Escena 1 de 5</div>
+    <div class="subtitles-box" id="subtitles">Tocá "Reproducir Video" para comenzar la explicación</div>
+  </div>
+
+  <div class="timeline" id="timeline" onclick="jumpTimeline(event)">
+    <div class="timeline-bar" id="timelineBar"></div>
+  </div>
+
+  <div class="controls">
+    <div class="left-controls">
+      <button class="btn-primary" id="playBtn" onclick="togglePlay()">▶ Reproducir Video</button>
+      <button onclick="prevScene()">⏮ Anterior</button>
+      <button onclick="nextScene()">⏭ Siguiente</button>
+      <button onclick="restart()">🔄 Reiniciar</button>
+    </div>
+    <div class="right-controls">
+      <button id="voiceBtn" onclick="toggleVoice()">🔊 Voz: SI</button>
+      <button class="btn-record" id="recordBtn" onclick="toggleRecord()">⏺ Descargar Video</button>
+    </div>
+  </div>
+</div>
+
+<div class="scenes-selector" id="scenesSelector"></div>
+
+<div class="instructions">
+  💡 <b>Consejo:</b> Si tocás <b>"Descargar Video"</b>, la aplicación reproducirá todo el video desde el inicio y, al terminar, te descargará un archivo de video <b>.webm</b> listo para mandar por WhatsApp o subir a redes sociales.
+</div>
+
+<script>
+// ==================== CONFIGURACIÓN DE ESCENAS ====================
+const SCENES = [
+  {
+    id: 1,
+    title: "1. ¿Qué es el Rugby?",
+    badge: "1/5 · Introducción",
+    text: "El rugby es un deporte de equipo donde 15 jugadores intentan avanzar juntos hacia la zona de anotación rival.",
+    duration: 6.5,
+    draw: drawIntro
+  },
+  {
+    id: 2,
+    title: "2. El Try y los Puntos",
+    badge: "2/5 · Puntos",
+    text: "El objetivo principal es el Try: apoyar la pelota en el in-goal con la mano vale 5 puntos. Luego, la patada a los palos suma 2 más.",
+    duration: 8,
+    draw: drawTry
+  },
+  {
+    id: 3,
+    title: "3. La Regla de Oro",
+    badge: "3/5 · Pases",
+    text: "¡Regla fundamental! Con las manos, la pelota SOLO se puede pasar hacia atrás o a los costados. ¡Nunca hacia adelante!",
+    duration: 7,
+    draw: drawPassRule
+  },
+  {
+    id: 4,
+    title: "4. El Tackle Defensivo",
+    badge: "4/5 · Defensa",
+    text: "Para frenar al atacante se realiza el tackle, abrazando de la cintura para abajo. Una vez en el piso, el jugador debe soltar la pelota.",
+    duration: 7.5,
+    draw: drawTackle
+  },
+  {
+    id: 5,
+    title: "5. Formaciones y Valores",
+    badge: "5/5 · Scrum y Tercer Tiempo",
+    text: "Tras una falta se forma el Scrum con 8 forwards. Y al terminar los 80 minutos, ambos equipos comparten el histórico Tercer Tiempo con respeto.",
+    duration: 8,
+    draw: drawScrumValues
+  }
+];
+
+// ==================== ESTADO GLOBAL ====================
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let currentSceneIdx = 0;
+let sceneTime = 0; // en segundos dentro de la escena
+let isPlaying = false;
+let voiceEnabled = true;
+let lastTimestamp = 0;
+let mediaRecorder = null;
+let recordedChunks = [];
+let isRecording = false;
+
+// Audio context para silbato del árbitro
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function playWhistle() {
+  try {
+    if (!audioCtx) audioCtx = new AudioContext();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(2600, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(3200, audioCtx.currentTime + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(2800, audioCtx.currentTime + 0.16);
+
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.28);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.3);
+  } catch(e) {}
+}
+
+// ==================== SÍNTESIS DE VOZ (TTS) ====================
+function speakScene(text) {
+  if (!voiceEnabled || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel(); // corta voz previa
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'es-AR';
+  u.rate = 1.0;
+  u.pitch = 1.0;
+
+  // Busca voz en español preferentemente de Argentina o Latinoamérica
+  const voices = window.speechSynthesis.getVoices();
+  const esVoice = voices.find(v => v.lang.includes('es-AR')) ||
+                  voices.find(v => v.lang.includes('es-419')) ||
+                  voices.find(v => v.lang.startsWith('es'));
+  if (esVoice) u.voice = esVoice;
+
+  window.speechSynthesis.speak(u);
+}
+
+// ==================== GENERADOR DE BOTONES ====================
+function setupPills() {
+  const container = document.getElementById('scenesSelector');
+  container.innerHTML = '';
+  SCENES.forEach((s, idx) => {
+    const pill = document.createElement('div');
+    pill.className = 'scene-pill' + (idx === currentSceneIdx ? ' active' : '');
+    pill.textContent = s.title;
+    pill.onclick = () => jumpToScene(idx);
+    container.appendChild(pill);
+  });
+}
+
+function updateUI() {
+  const scene = SCENES[currentSceneIdx];
+  document.getElementById('sceneBadge').textContent = scene.badge;
+  document.getElementById('subtitles').textContent = scene.text;
+  document.getElementById('playBtn').textContent = isPlaying ? '⏸ Pausar' : '▶ Reproducir Video';
+
+  // Barra de progreso total
+  const totalDuration = SCENES.reduce((a, b) => a + b.duration, 0);
+  let elapsed = 0;
+  for (let i = 0; i < currentSceneIdx; i++) elapsed += SCENES[i].duration;
+  elapsed += sceneTime;
+  const pct = Math.min(100, (elapsed / totalDuration) * 100);
+  document.getElementById('timelineBar').style.width = pct + '%';
+
+  // Actualizar pills
+  document.querySelectorAll('.scene-pill').forEach((p, idx) => {
+    p.classList.toggle('active', idx === currentSceneIdx);
+  });
+}
+
+// ==================== RENDERIZADO (DIBUJOS EN CANVAS) ====================
+function drawPitch() {
+  // Pasto con franjas
+  for (let i = 0; i < 10; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#1f7a38' : '#1a6b31';
+    ctx.fillRect((canvas.width / 10) * i, 0, canvas.width / 10, canvas.height);
+  }
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 3;
+
+  // Línea perimetral
+  ctx.strokeRect(40, 30, canvas.width - 80, canvas.height - 60);
+
+  // In-goals (zona de try)
+  ctx.fillStyle = 'rgba(230, 57, 70, 0.15)';
+  ctx.fillRect(40, 30, 80, canvas.height - 60);
+  ctx.fillRect(canvas.width - 120, 30, 80, canvas.height - 60);
+
+  // Línea de mitad de cancha
+  ctx.beginPath();
+  ctx.moveTo(canvas.width / 2, 30);
+  ctx.lineTo(canvas.width / 2, canvas.height - 30);
+  ctx.stroke();
+
+  // Texto in-goals
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.save();
+  ctx.translate(80, canvas.height / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText("IN-GOAL", -35, 0);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(canvas.width - 80, canvas.height / 2);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillText("IN-GOAL", -35, 0);
+  ctx.restore();
+}
+
+function drawRugbyBall(x, y, rotation = 0, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.scale(scale, scale);
+
+  // Sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(3, 14, 18, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cuerpo de la pelota
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 20, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#14213d';
+  ctx.stroke();
+
+  // Gajos / franjas de color (azul y rojo como Nata)
+  ctx.fillStyle = '#14213d';
+  ctx.beginPath();
+  ctx.arc(-6, 0, 11, -Math.PI / 3, Math.PI / 3);
+  ctx.fill();
+
+  ctx.fillStyle = '#e63946';
+  ctx.beginPath();
+  ctx.arc(6, 0, 11, (2 * Math.PI) / 3, (4 * Math.PI) / 3);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawPlayer(x, y, team = 'blue', label = '', isCarrier = false) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(0, 22, 14, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cuerpo / Camiseta
+  ctx.fillStyle = team === 'blue' ? '#14213d' : '#e63946';
+  ctx.beginPath();
+  ctx.arc(0, 0, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = team === 'blue' ? '#fca311' : '#ffffff';
+  ctx.stroke();
+
+  // Cabeza
+  ctx.fillStyle = '#ffd1a4';
+  ctx.beginPath();
+  ctx.arc(0, -6, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Número
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, 5);
+
+  ctx.restore();
+}
+
+function drawHPosts(x, y) {
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  // Postes verticales
+  ctx.moveTo(x - 20, y - 60);
+  ctx.lineTo(x - 20, y + 30);
+  ctx.moveTo(x + 20, y - 60);
+  ctx.lineTo(x + 20, y + 30);
+  // Travesaño
+  ctx.moveTo(x - 28, y - 20);
+  ctx.lineTo(x + 28, y - 20);
+  ctx.stroke();
+}
+
+// ---- ESCENA 1: INTRO ----
+function drawIntro(t) {
+  drawPitch();
+  const p = Math.min(1, t / 4);
+
+  // Jugadores del equipo azul corriendo en formación
+  for (let i = 0; i < 4; i++) {
+    const x = 180 + i * 80 + p * 120;
+    const y = 160 + (i % 2) * 80 + Math.sin(t * 5 + i) * 8;
+    drawPlayer(x, y, 'blue', (i + 10).toString());
+  }
+
+  // Pelota pasando entre ellos
+  const ballX = 260 + p * 120 + Math.sin(t * 3) * 30;
+  const ballY = 200 + Math.cos(t * 4) * 20;
+  drawRugbyBall(ballX, ballY, t * 2, 1);
+
+  // Cartel flotante de bienvenida
+  ctx.fillStyle = 'rgba(20, 33, 61, 0.9)';
+  ctx.strokeStyle = '#fca311';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(canvas.width / 2 - 200, 50, 400, 70, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#fca311';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText("🏉 15 CONTRA 15 EN CANCHA", canvas.width / 2, 92);
+}
+
+// ---- ESCENA 2: EL TRY ----
+function drawTry(t) {
+  drawPitch();
+
+  // Postes H en el in-goal derecho
+  drawHPosts(canvas.width - 80, canvas.height / 2);
+
+  const runPhase = Math.min(1, t / 4);
+  const playerX = 420 + runPhase * 430;
+  const playerY = canvas.height / 2 + Math.sin(t * 6) * 6;
+
+  // Corredor con la pelota
+  drawPlayer(playerX, playerY, 'blue', '11');
+  drawRugbyBall(playerX + 16, playerY + 4, Math.sin(t * 4) * 0.3, 0.9);
+
+  // Defensor persiguiendo detrás
+  const defX = 340 + runPhase * 410;
+  drawPlayer(defX, playerY + 20, 'red', '14');
+
+  // Si llegó al in-goal: ¡TRY!
+  if (playerX >= canvas.width - 120) {
+    ctx.save();
+    ctx.fillStyle = '#ffd45e';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 6;
+    ctx.font = '900 52px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeText("¡¡¡TRY!!! (5 PTS)", canvas.width / 2, 130);
+    ctx.fillText("¡¡¡TRY!!! (5 PTS)", canvas.width / 2, 130);
+
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText("+ Conversión a los palos (2 pts adicionales)", canvas.width / 2, 170);
+    ctx.restore();
+  }
+}
+
+// ---- ESCENA 3: EL PASE HACIA ATRÁS ----
+function drawPassRule(t) {
+  drawPitch();
+
+  // Flecha de avance del equipo (hacia la derecha)
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([8, 8]);
+  ctx.beginPath();
+  ctx.moveTo(300, 80);
+  ctx.lineTo(660, 80);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText("SENTIDO DE ATAQUE ➔", 480, 70);
+
+  // Jugador 10 (apertura) más adelantado
+  const p10X = 520, p10Y = 220;
+  // Jugador 12 (centro) más retrasado
+  const p12X = 380, p12Y = 320;
+
+  drawPlayer(p10X, p10Y, 'blue', '10');
+  drawPlayer(p12X, p12Y, 'blue', '12');
+
+  // Animación del pase hacia atrás (desde el 10 al 12)
+  const passProg = (t % 3) / 3;
+  const ballX = p10X + (p12X - p10X) * passProg;
+  const ballY = p10Y + (p12Y - p10Y) * passProg;
+
+  // Trayectoria correcta
+  ctx.strokeStyle = '#2a9d5c';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(p10X - 10, p10Y + 10);
+  ctx.lineTo(p12X + 10, p12Y - 10);
+  ctx.stroke();
+
+  drawRugbyBall(ballX, ballY, t * 5, 1);
+
+  // Cartel: Hacia atrás es VÁLIDO
+  ctx.fillStyle = '#2a9d5c';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText("✔ PASE HACIA ATRÁS (VÁLIDO)", 480, 420);
+
+  // Cartel: Hacia adelante es FORWARD
+  ctx.fillStyle = '#e63946';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText("✖ PASE HACIA ADELANTE (INFRACCIÓN 'FORWARD')", 480, 455);
+}
+
+// ---- ESCENA 4: EL TACKLE ----
+function drawTackle(t) {
+  drawPitch();
+
+  const prog = Math.min(1, t / 3.5);
+  // Portador del balón avanza
+  const carrierX = 340 + prog * 100;
+  // Defensor viene de frente y se tira
+  const tacklerX = 560 - prog * 100;
+
+  drawPlayer(carrierX, 260, 'blue', '8');
+  drawRugbyBall(carrierX + 16, 260, 0.2, 0.9);
+  drawPlayer(tacklerX, 275, 'red', '7');
+
+  // Zona de tackle permitida resaltada
+  ctx.strokeStyle = '#fca311';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.arc(carrierX, 260, 35, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText("Tackle legal: desde la cintura para abajo", canvas.width / 2, 100);
+
+  if (prog > 0.8) {
+    ctx.fillStyle = '#fca311';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText("¡En el piso se debe SOLTAR la pelota!", canvas.width / 2, 140);
+  }
+}
+
+// ---- ESCENA 5: SCRUM Y TERCER TIEMPO ----
+function drawScrumValues(t) {
+  drawPitch();
+
+  // Dibujamos dos bloques de forwards empujando (scrum)
+  const centerX = 360;
+  const centerY = 270;
+
+  // Bloque azul (pack)
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      if (r === 2 && c === 2) continue; // 8 jugadores
+      drawPlayer(centerX - 40 - c * 24, centerY - 25 + r * 25, 'blue', '');
+    }
+  }
+
+  // Bloque rojo (pack rival)
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      if (r === 2 && c === 2) continue;
+      drawPlayer(centerX + 40 + c * 24, centerY - 25 + r * 25, 'red', '');
+    }
+  }
+
+  // Pelota en el medio del scrum
+  drawRugbyBall(centerX, centerY, 0, 0.8);
+
+  // Cartel Scrum
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText("EL SCRUM: 8 contra 8 empujando como uno solo", canvas.width / 2, 90);
+
+  // Valores y tercer tiempo
+  ctx.fillStyle = '#ffd45e';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText("🤝 EL TERCER TIEMPO: RESPETO Y HERMANDAD", canvas.width / 2, 450);
+}
+
+// ==================== BUCLE PRINCIPAL DE ANIMACIÓN ====================
+function loop(timestamp) {
+  if (!lastTimestamp) lastTimestamp = timestamp;
+  const dt = (timestamp - lastTimestamp) / 1000;
+  lastTimestamp = timestamp;
+
+  if (isPlaying) {
+    sceneTime += dt;
+    const scene = SCENES[currentSceneIdx];
+
+    if (sceneTime >= scene.duration) {
+      if (currentSceneIdx < SCENES.length - 1) {
+        nextScene();
+      } else {
+        // Fin del video
+        isPlaying = false;
+        if (isRecording) stopRecording();
+      }
+    }
+  }
+
+  // Renderizar la escena actual
+  const currentScene = SCENES[currentSceneIdx];
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  currentScene.draw(sceneTime);
+
+  updateUI();
+  requestAnimationFrame(loop);
+}
+
+// ==================== CONTROLES DE REPRODUCCIÓN ====================
+function togglePlay() {
+  isPlaying = !isPlaying;
+  if (isPlaying) {
+    playWhistle();
+    speakScene(SCENES[currentSceneIdx].text);
+  } else {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+}
+
+function nextScene() {
+  if (currentSceneIdx < SCENES.length - 1) {
+    currentSceneIdx++;
+    sceneTime = 0;
+    playWhistle();
+    if (isPlaying) speakScene(SCENES[currentSceneIdx].text);
+  }
+}
+
+function prevScene() {
+  if (currentSceneIdx > 0) {
+    currentSceneIdx--;
+    sceneTime = 0;
+    playWhistle();
+    if (isPlaying) speakScene(SCENES[currentSceneIdx].text);
+  }
+}
+
+function jumpToScene(idx) {
+  currentSceneIdx = idx;
+  sceneTime = 0;
+  playWhistle();
+  if (isPlaying) speakScene(SCENES[currentSceneIdx].text);
+}
+
+function restart() {
+  currentSceneIdx = 0;
+  sceneTime = 0;
+  isPlaying = true;
+  playWhistle();
+  speakScene(SCENES[0].text);
+}
+
+function toggleVoice() {
+  voiceEnabled = !voiceEnabled;
+  document.getElementById('voiceBtn').textContent = voiceEnabled ? '🔊 Voz: SI' : '🔇 Voz: NO';
+  if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+function jumpTimeline(e) {
+  const rect = document.getElementById('timeline').getBoundingClientRect();
+  const clickX = e.clientX - rect.left;
+  const pct = Math.max(0, Math.min(1, clickX / rect.width));
+
+  const totalDuration = SCENES.reduce((a, b) => a + b.duration, 0);
+  let targetTime = pct * totalDuration;
+
+  for (let i = 0; i < SCENES.length; i++) {
+    if (targetTime <= SCENES[i].duration) {
+      currentSceneIdx = i;
+      sceneTime = targetTime;
+      break;
+    }
+    targetTime -= SCENES[i].duration;
+  }
+  if (isPlaying) speakScene(SCENES[currentSceneIdx].text);
+}
+
+// ==================== GRABADOR DE VIDEO (.WEBM) ====================
+function toggleRecord() {
+  if (isRecording) {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+function startRecording() {
+  try {
+    const stream = canvas.captureStream(30); // 30 FPS desde el canvas
+    mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    recordedChunks = [];
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) recordedChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rugby-video-explicacion.webm';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      document.getElementById('recordBtn').classList.remove('recording');
+      document.getElementById('recordBtn').textContent = '⏺ Descargar Video';
+      isRecording = false;
+    };
+
+    mediaRecorder.start();
+    isRecording = true;
+    document.getElementById('recordBtn').classList.add('recording');
+    document.getElementById('recordBtn').textContent = '⏹ Grabando...';
+
+    // Reinicia desde el principio para grabar completo
+    restart();
+  } catch (err) {
+    alert("Tu navegador no soporta grabación directa de canvas: " + err.message);
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+  }
+}
+
+// ==================== INICIALIZACIÓN ====================
+setupPills();
+updateUI();
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
